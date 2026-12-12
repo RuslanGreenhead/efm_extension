@@ -1,0 +1,33 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Local handoff and reference material.
+PROJECT.md
+AGENTS.md
+1_EFM_toy.ipynb
+references/
+
+# Generated artifacts and private files.
+checkpoints/
+results/
+data/
+electrostatic_results*/
+*.pt
+*.pth
+*.ckpt
+*.csv
+*.png
+*.pdf
+.env
+.env.*
+*.pem
+*.key
+credentials*
+service-account*
