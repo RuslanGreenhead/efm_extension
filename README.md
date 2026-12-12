@@ -80,7 +80,49 @@ so it accesses target samples at inference. The Gaussian source component
 labels allow an upper-to-upper endpoint diagnostic, which is not a transport
 guarantee. Review
 redistribution rights before adding reference material. Capacitor geometry,
-manifold EFM and image super-resolution are future work.
+and image super-resolution remain future work.
+
+## Intrinsic spherical EFM (local `riemannian-efm` branch)
+
+The [spherical Colab notebook](notebooks/02_riemannian_efm_sphere.ipynb)
+introduces a separate intrinsic construction on `S² × [0,L]`. It solves a
+Neumann boundary-flux problem using real spherical harmonics. A single fitted
+spectral expansion determines the positive density `r`, tangent flux `J`,
+velocity `J/r`, and intrinsic score `grad log r`. This is different from
+projecting the Euclidean Coulomb field onto a sphere. With positive fitted
+boundary densities, the exact continuous flow transports the fitted source
+to the fitted target; a finite solver and learned fields are approximations.
+
+The notebook runs a synthetic uniform-to-single-harmonic smoke task by default.
+It can also select vMF targets or the standard Volcano and Fire Earth data.
+It contains explicit direction and optional full-field training loops,
+spectral and learned ODE/SDE comparisons, spherical MMD², geodesic W1,
+geodesic radius Coverage, intermediate-slice checks, loss curves and marked
+3D trajectories. `MODE="research"` is for Colab GPU training only. The
+Riemannian notebook clones the `riemannian-efm` branch; that branch must be
+pushed before the notebook can clone it in Colab.
+
+Earth files are downloaded only when selected, into ignored local or Drive
+storage. The URLs are pinned to revision
+`51cd13eb04e112764cff788e456394548f377104` of
+[Scaling Riemannian Diffusion Models](https://github.com/louaaron/Scaling-Riemannian-Diffusion),
+with fixed SHA-256 checks. The loader records the count, hash, latitude/longitude
+convention and deterministic 80/10/10 split. It does not commit the data.
+The checked starting Earth fit uses degree 4 in smoke mode and heat time
+`τ=0.1`; smaller heat times produced negative degree-4 density in local
+checks. The default Earth positivity grid check is empirical, not a global
+certificate. The notebook reports its sufficient harmonic bound and fails
+if a nonpositive value is encountered. Stronger smoothing or explicit uniform
+mixing changes the fitted target and must be reported. Fitted-vs-raw held-out
+metrics quantify that bias.
+
+The spectral score SDE has the same one-time marginals as the spectral ODE
+only in continuous time with the same fitted initial law and positive density.
+The direction-network SDE uses the spectral score as a labeled hybrid; the
+full-field SDE differentiates its own vertical output. Neither learned SDE
+has an exact-marginal guarantee. No separately trained score network is used.
+Simplex code is limited to interior Fisher–Rao geometry; it does not implement
+simplex electrostatics or token generation.
 
 Scientific sources: [EFM](https://proceedings.mlr.press/v267/kolesov25a.html),
 [PFGM](https://proceedings.neurips.cc/paper_files/paper/2022/hash/6ad68a54eaa8f9bf6ac698b02ec05048-Abstract-Conference.html),

@@ -11,6 +11,7 @@ dist/
 # Local handoff and reference material.
 PROJECT.md
 AGENTS.md
+RIEMANNIAN_EFM_THEORY.md
 1_EFM_toy.ipynb
 references/
 

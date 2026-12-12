@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "electrostatic-models-toy"
 version = "0.1.0"
-description = "PFGM, PFGM++, and electrostatic field matching on 2D toy data"
+description = "Euclidean toy and intrinsic spherical electrostatic field matching"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.2", "numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "pandas>=2.0", "ipython>=8", "tqdm>=4.66"]
