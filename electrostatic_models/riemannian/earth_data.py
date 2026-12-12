@@ -9,7 +9,7 @@ import torch
 EARTH_REVISION = "51cd13eb04e112764cff788e456394548f377104"
 EARTH_SOURCE = "https://github.com/louaaron/Scaling-Riemannian-Diffusion"
 EARTH_FILES = {
-    "volcano": ("volc.csv", 827, "dad8f1a8332182ba7c90e442e9659acfee4ca9d0a45b37c0f75417f079e2f9d8"),
+    "earthquake": ("quakes.csv", 6120, "dea199ef57e01ea38376338093329682640507dcd52cc40b41c68ace2ba0b5a6"),
     "fire": ("fire.csv", 12809, "eca3b30b52d26f60c892c81283bea4d29ba1d85bca8a23c195f210ef634e28f1"),
 }
 

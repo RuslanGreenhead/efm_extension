@@ -94,7 +94,7 @@ boundary densities, the exact continuous flow transports the fitted source
 to the fitted target; a finite solver and learned fields are approximations.
 
 The notebook runs a synthetic uniform-to-single-harmonic smoke task by default.
-It can also select vMF targets or the standard Volcano and Fire Earth data.
+It can also select vMF targets or the standard Earthquake and Fire Earth data.
 It contains explicit direction and optional full-field training loops,
 spectral and learned ODE/SDE comparisons, spherical MMD², geodesic W1,
 geodesic radius Coverage, intermediate-slice checks, loss curves and marked
@@ -108,6 +108,13 @@ storage. The URLs are pinned to revision
 [Scaling Riemannian Diffusion Models](https://github.com/louaaron/Scaling-Riemannian-Diffusion),
 with fixed SHA-256 checks. The loader records the count, hash, latitude/longitude
 convention and deterministic 80/10/10 split. It does not commit the data.
+In Colab, set `TASK = "earthquake"` or `TASK = "fire"` and leave `EARTH_CSV = ""`.
+After mounting Drive, the notebook downloads the selected CSV once to
+`MyDrive/Skoltech/Stochastic_Methods/EFM_and_extensions/riemannian/data/`;
+later sessions reuse and verify that copy. The full Earthquake CSV has 6,120
+rows (89,744 bytes); Fire has 12,809 rows (178,859 bytes). Both total about
+262 KiB. Only the code branch needs to be pushed for the Colab clone; neither
+dataset belongs in Git.
 The checked starting Earth fit uses degree 4 in smoke mode and heat time
 `τ=0.1`; smaller heat times produced negative degree-4 density in local
 checks. The default Earth positivity grid check is empirical, not a global
