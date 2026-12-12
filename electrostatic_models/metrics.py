@@ -1,4 +1,4 @@
-"""Fixed-reference RBF MMD squared and exact equal-size empirical W1."""
+"""Fixed-reference MMD squared, empirical W1, and radius coverage."""
 import torch
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
@@ -12,6 +12,9 @@ class Metrics:
         self.reference = reference[:n].detach().cpu()
         self.n = n
         self.bandwidth = float(torch.pdist(self.reference).median().clamp_min(1e-3))
+        within = torch.cdist(self.reference, self.reference)
+        within.fill_diagonal_(float("inf"))
+        self.coverage_radius = float(within.min(dim=1).values.median())
 
     def _pair(self, x: torch.Tensor, y: torch.Tensor):
         if len(x) < self.n or len(y) < self.n:
@@ -35,15 +38,28 @@ class Metrics:
         i, j = linear_sum_assignment(cost)
         return float(cost[i, j].mean())
 
-    def evaluate(self, x: torch.Tensor, wasserstein: bool = True) -> dict[str, float]:
+    def coverage(self, x: torch.Tensor, y: torch.Tensor) -> float:
+        """Fraction of target points within the fixed real-data radius of x."""
+        x, y = self._pair(x, y)
+        if not (torch.isfinite(x).all() and torch.isfinite(y).all()):
+            return float("nan")
+        return float((torch.cdist(y, x).min(dim=1).values <= self.coverage_radius).float().mean())
+
+    def evaluate(self, x: torch.Tensor, wasserstein: bool = True,
+                 coverage: bool = True) -> dict[str, float]:
         if len(x) < self.n:
             raise ValueError("generated cloud is shorter than the fixed metric sample")
         invalid = float((~torch.isfinite(x).all(1)).float().mean())
         result = {"MMD2": float("nan"), "invalid": invalid}
         if wasserstein:
             result["W1"] = float("nan")
+        if coverage:
+            result["Coverage"] = float("nan")
+            result["coverage_radius"] = self.coverage_radius
         if invalid == 0:
             result["MMD2"] = self.mmd(x, self.reference)
             if wasserstein:
                 result["W1"] = self.w1(x, self.reference)
+            if coverage:
+                result["Coverage"] = self.coverage(x, self.reference)
         return result

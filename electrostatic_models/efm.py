@@ -9,9 +9,9 @@ from .utils import randn, generator, log_uniform
 
 
 def queries(data: ToyData, target: str, n: int, L: float, mode: str,
-            gen: torch.Generator) -> torch.Tensor:
+            gen: torch.Generator, source: str = "gaussian") -> torch.Tensor:
     device = data.device
-    p, q = data.sample("gaussian", n, gen), data.sample(target, n, gen)
+    p, q = data.sample(source, n, gen), data.sample(target, n, gen)
     u = torch.rand(n, 1, device=device, generator=gen)
     interpolation = (1 - u) * lift(p, 0.0) + u * lift(q, L)
     if mode == "paper":
@@ -36,10 +36,11 @@ def queries(data: ToyData, target: str, n: int, L: float, mode: str,
 @torch.no_grad()
 def training_batch(data: ToyData, target: str, n: int, L: float, bank_n: int,
                    gen: torch.Generator, bank: tuple[torch.Tensor, torch.Tensor] | None = None,
-                   mode: str = "mixed", validation: bool = False):
+                   mode: str = "mixed", validation: bool = False,
+                   source: str = "gaussian"):
     p, q = bank if bank is not None else (
-        data.sample("gaussian", bank_n, gen), data.sample(target, bank_n, gen))
-    query = queries(data, target, n, L, "mixed" if validation else mode, gen)
+        data.sample(source, bank_n, gen), data.sample(target, bank_n, gen))
+    query = queries(data, target, n, L, "mixed" if validation else mode, gen, source)
     exact = efm_field(query, p, q, L, 0.0 if validation else 0.005)
     return (query,), unit(exact)
 
@@ -47,8 +48,8 @@ def training_batch(data: ToyData, target: str, n: int, L: float, bank_n: int,
 @torch.no_grad()
 def sample(model, data: ToyData, n: int, gen: torch.Generator, L: float,
            steps: int, initial: torch.Tensor | None = None,
-           method: str = "heun") -> PathResult:
-    x = data.sample("gaussian", n, gen) if initial is None else initial.to(data.device)
+           method: str = "heun", source: str = "gaussian") -> PathResult:
+    x = data.sample(source, n, gen) if initial is None else initial.to(data.device)
     grid = z_grid(PLATE_EPS, L - PLATE_EPS, steps, device=data.device)
     return integrate_direction(model, x, grid, 1, method)
 

@@ -6,9 +6,10 @@ from .utils import generator
 
 
 @torch.no_grad()
-def make_reference(data: ToyData, target: str, seed: int, n: int):
+def make_reference(data: ToyData, target: str, seed: int, n: int,
+                   source: str = "gaussian"):
     gen = generator(seed + 3100, data.device)
-    return data.sample("gaussian", n, gen), data.sample(target, n, gen)
+    return data.sample(source, n, gen), data.sample(target, n, gen)
 
 
 @torch.no_grad()

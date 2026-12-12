@@ -5,7 +5,7 @@ from electrostatic_models.data import ToyData
 from electrostatic_models.fields import Capacitor, coulomb, lift, student_noise, unit
 from electrostatic_models.metrics import Metrics
 from electrostatic_models.solvers import integrate_direction, z_grid
-from electrostatic_models.efm import integrate_sde
+from electrostatic_models.efm import integrate_sde, queries, training_batch, sample
 from electrostatic_models.utils import generator
 
 
@@ -57,9 +57,14 @@ def test_metrics_and_invalid_policy():
     assert metric.w1(points, points.flip(0)) == 0.0
     assert abs(metric.w1(points, points + torch.tensor([0.0, 2.0])) - 2.0) < 1e-6
     assert metric.mmd(points, points) < 1e-6
+    assert metric.coverage_radius == 1.0
+    assert metric.evaluate(points)["Coverage"] == 1.0
+    far = points + torch.tensor([5.0, 0.0])
+    assert metric.evaluate(far)["Coverage"] == 0.0
     bad = points.clone()
     bad[0, 0] = float("nan")
     assert math.isnan(metric.evaluate(bad)["MMD2"])
+    assert math.isnan(metric.evaluate(bad)["Coverage"])
     assert metric.evaluate(bad)["invalid"] == 0.5
     with pytest.raises(ValueError):
         metric.evaluate(points[:1])
@@ -67,7 +72,30 @@ def test_metrics_and_invalid_policy():
 
 def test_data_shapes_and_grid_validation():
     data = ToyData()
-    for name in ("gaussian", "swiss_roll", "gaussian_mixture"):
+    for name in ("gaussian", "swiss_roll", "gaussian_mixture", "two_moons",
+                 "two_gaussians", "four_gaussians"):
         assert torch.isfinite(data.sample(name, 8, generator(1))).all()
+    points, labels = data.sample_two_gaussians(200, generator(12))
+    assert (labels == 0).any() and (labels == 1).any()
+    assert torch.allclose(points[labels == 0].mean(0), data.two_centers[0], atol=.1)
+    assert torch.allclose(points[labels == 1].mean(0), data.two_centers[1], atol=.1)
     with pytest.raises(ValueError):
         z_grid(0, 1, 2, "unknown")
+
+
+def test_transfer_efm_batch_and_sampler():
+    data = ToyData()
+    args, field = training_batch(data, "swiss_roll", 12, 3.0, 24,
+                                 generator(8), source="two_moons")
+    assert args[0].shape == (12, 3) and field.shape == (12, 3)
+    assert torch.isfinite(field).all() and (field[:, 2] > 0).all()
+    assert torch.equal(queries(data, "swiss_roll", 12, 3.0, "mixed", generator(9)),
+                       queries(data, "swiss_roll", 12, 3.0, "mixed", generator(9),
+                               source="gaussian"))
+    class Vertical(torch.nn.Module):
+        def forward(self, u):
+            return torch.tensor([0., 0., 1.]).expand_as(u)
+    start = data.sample("two_gaussians", 12, generator(10))
+    result = sample(Vertical(), data, 12, generator(11), 6.0, 8,
+                    initial=start, source="two_gaussians")
+    assert torch.allclose(result.samples, start)

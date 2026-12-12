@@ -1,4 +1,4 @@
-"""The two v3.1 toy targets and Gaussian source."""
+"""Toy source and target laws. Existing v3.1 laws are unchanged."""
 import math
 import numpy as np
 import torch
@@ -16,6 +16,10 @@ class ToyData:
         self.centers = 2 * torch.stack([angle.cos(), angle.sin()], dim=1)
         self.swiss_noise = 0.2 / self.scale
         self.mixture_noise = 0.18
+        self.two_centers = torch.tensor([[0., 1.5], [0., -1.5]], device=self.device)
+        self.four_centers = torch.tensor(
+            [[-1.5, 1.5], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5]],
+            device=self.device)
 
     def spiral(self, t: torch.Tensor) -> torch.Tensor:
         raw = torch.stack([t * t.cos(), t * t.sin()], dim=-1)
@@ -30,4 +34,20 @@ class ToyData:
         if name == "gaussian_mixture":
             k = torch.randint(8, (n,), device=self.device, generator=gen)
             return self.centers[k] + self.mixture_noise * randn(n, 2, gen, self.device)
+        if name == "two_moons":
+            k = torch.randint(2, (n,), device=self.device, generator=gen)
+            t = math.pi * torch.rand(n, device=self.device, generator=gen)
+            upper = torch.stack((t.cos() - 0.5, t.sin() - 0.5), dim=1)
+            lower = torch.stack((0.5 - t.cos(), 0.5 - t.sin()), dim=1)
+            return 1.5 * torch.where(k[:, None] == 0, upper, lower) + 0.08 * randn(n, 2, gen, self.device)
+        if name == "two_gaussians":
+            return self.sample_two_gaussians(n, gen)[0]
+        if name == "four_gaussians":
+            k = torch.randint(4, (n,), device=self.device, generator=gen)
+            return self.four_centers[k] + self.mixture_noise * randn(n, 2, gen, self.device)
         raise ValueError(name)
+
+    def sample_two_gaussians(self, n: int, gen: torch.Generator) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return points and their actual upper (0) or lower (1) source labels."""
+        k = torch.randint(2, (n,), device=self.device, generator=gen)
+        return self.two_centers[k] + self.mixture_noise * randn(n, 2, gen, self.device), k
