@@ -1,6 +1,12 @@
-"""Plain Matplotlib views of spherical samples and actual paths."""
+"""Plain Matplotlib views of spherical samples, Earth maps, and paths."""
+import json
+import math
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
+from matplotlib.colors import LogNorm
+import torch
 from .sphere import latitude_longitude
 
 
@@ -60,6 +66,120 @@ def mollweide_clouds(clouds: dict, save_path=None):
         ax.scatter(_numpy(lon), _numpy(lat), s=3, alpha=.6)
         ax.grid(alpha=.3)
         ax.set_title(name)
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    return fig
+
+
+def _earth_grid():
+    lon_edges = np.linspace(-np.pi, np.pi, 182)
+    lat_edges = np.linspace(-np.pi / 2, np.pi / 2, 92)
+    lon, lat = np.meshgrid((lon_edges[:-1] + lon_edges[1:]) / 2,
+                           (lat_edges[:-1] + lat_edges[1:]) / 2)
+    xyz = np.stack((np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon),
+                    np.sin(lat)), axis=-1).reshape(-1, 3)
+    return lon_edges, lat_edges, xyz
+
+
+def _coastlines():
+    path = Path(__file__).with_name("assets") / "ne_110m_land.geojson"
+    features = json.loads(path.read_text())["features"]
+    segments = []
+    for feature in features:
+        geometry = feature.get("geometry")
+        if not geometry:
+            continue
+        polygons = (geometry["coordinates"] if geometry["type"] == "MultiPolygon"
+                    else [geometry["coordinates"]])
+        for polygon in polygons:
+            line = np.asarray(polygon[0], dtype=float)
+            cuts = np.flatnonzero(np.abs(np.diff(line[:, 0])) > 180) + 1
+            segments.extend(np.deg2rad(part) for part in np.split(line, cuts)
+                            if len(part) > 1)
+    return segments
+
+
+def _map_frame(ax, coast):
+    ax.add_collection(LineCollection(coast, colors="0.35", linewidths=.35,
+                                   alpha=.7, transform=ax.transData))
+    ax.grid(alpha=.2, linewidth=.4)
+    ax.set_xticks(np.deg2rad((-120, -60, 0, 60, 120)))
+    ax.set_yticks(np.deg2rad((-60, -30, 0, 30, 60)))
+
+
+def _spherical_kde(samples, xyz, kappa=45.0):
+    points = _numpy(samples).astype(float)
+    points /= np.linalg.norm(points, axis=1, keepdims=True)
+    density = np.zeros(len(xyz))
+    for start in range(0, len(points), 256):
+        cosine = np.clip(xyz @ points[start:start + 256].T, -1, 1)
+        density += np.exp(kappa * (cosine - 1)).sum(axis=1)
+    density *= kappa / (2 * np.pi * (1 - np.exp(-2 * kappa)) * len(points))
+    return density
+
+
+def _density_panel(ax, density, edges, norm, coast, title):
+    lon_edges, lat_edges = edges
+    ax.pcolormesh(lon_edges, lat_edges, np.clip(density, norm.vmin, norm.vmax),
+                  cmap="YlGnBu", norm=norm, shading="flat", rasterized=True)
+    _map_frame(ax, coast)
+    ax.set_title(title)
+
+
+def earth_fit_maps(observed, fitted_samples, field, save_path=None):
+    """Show observed points and KDE beside samples and exact harmonic density."""
+    lon_edges, lat_edges, xyz = _earth_grid()
+    shape = (len(lat_edges) - 1, len(lon_edges) - 1)
+    raw_density = _spherical_kde(observed, xyz).reshape(shape)
+    grid = torch.as_tensor(xyz, device=field.p.device, dtype=field.p.dtype)
+    with torch.no_grad():
+        fitted_density = np.concatenate([
+            _numpy(field.density(part, field.L))
+            for part in grid.split(2048)]).reshape(shape)
+    if np.any(fitted_density <= 0):
+        raise ValueError("fitted Earth density is nonpositive on the plotting grid")
+    vmax = max(float(raw_density.max()), float(fitted_density.max()))
+    norm = LogNorm(vmin=vmax * 1e-3, vmax=vmax)
+    coast = _coastlines()
+    fig, axes = plt.subplots(2, 2, figsize=(11, 6.5),
+                             subplot_kw={"projection": "mollweide"}, layout="constrained")
+    for ax, cloud, title in ((axes[0, 0], observed, "Observed training subset"),
+                             (axes[0, 1], fitted_samples, "Fitted target samples")):
+        lat, lon = latitude_longitude(cloud)
+        ax.scatter(_numpy(lon), _numpy(lat), s=2, alpha=.55, color="C0")
+        _map_frame(ax, coast)
+        ax.set_title(title)
+    _density_panel(axes[1, 0], raw_density, (lon_edges, lat_edges), norm,
+                   coast, "Observed density (KDE)")
+    _density_panel(axes[1, 1], fitted_density, (lon_edges, lat_edges), norm,
+                   coast, "Fitted harmonic density")
+    fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="YlGnBu"), ax=axes[1],
+                 orientation="horizontal", shrink=.55, label="Density / steradian")
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    return fig
+
+
+def earth_density_clouds(clouds: dict, save_path=None):
+    """Compare endpoint sample KDEs on Earth maps with one color scale."""
+    lon_edges, lat_edges, xyz = _earth_grid()
+    shape = (len(lat_edges) - 1, len(lon_edges) - 1)
+    densities = {name: _spherical_kde(cloud, xyz).reshape(shape)
+                 for name, cloud in clouds.items()}
+    vmax = max(float(d.max()) for d in densities.values())
+    norm = LogNorm(vmin=vmax * 1e-3, vmax=vmax)
+    coast = _coastlines()
+    ncols = min(3, len(clouds))
+    nrows = math.ceil(len(clouds) / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 3.3 * nrows),
+                             subplot_kw={"projection": "mollweide"},
+                             layout="constrained", squeeze=False)
+    for ax, (name, density) in zip(axes.flat, densities.items()):
+        _density_panel(ax, density, (lon_edges, lat_edges), norm, coast, name)
+    for ax in list(axes.flat)[len(clouds):]:
+        ax.set_visible(False)
+    fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="YlGnBu"), ax=axes,
+                 orientation="horizontal", shrink=.5, label="Density / steradian")
     if save_path:
         fig.savefig(save_path, dpi=150)
     return fig

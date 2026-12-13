@@ -107,6 +107,14 @@ geodesic radius Coverage, intermediate-slice checks, loss curves and marked
 Riemannian notebook clones the `riemannian-efm` branch; that branch must be
 pushed before the notebook can clone it in Colab.
 
+For Earthquake and Fire, an early four-panel Mollweide figure compares raw
+training points, fitted target samples, an observed-data KDE and the exact
+fitted harmonic density. The density panels share a logarithmic color scale.
+The final Earth comparison also plots held-out observations and generated
+endpoint densities on matching maps. The map outlines come from the
+public-domain Natural Earth 1:110m land geometry; Earth event CSVs remain
+outside Git.
+
 Earth files are downloaded only when selected, into ignored local or Drive
 storage. The URLs are pinned to revision
 `51cd13eb04e112764cff788e456394548f377104` of

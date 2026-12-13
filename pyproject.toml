@@ -15,3 +15,6 @@ test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 include = ["electrostatic_models*"]
+
+[tool.setuptools.package-data]
+"electrostatic_models.riemannian" = ["assets/*.geojson"]
