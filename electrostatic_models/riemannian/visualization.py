@@ -20,7 +20,9 @@ def _frame(ax):
     xx = np.outer(np.cos(longitude), np.sin(polar))
     yy = np.outer(np.sin(longitude), np.sin(polar))
     zz = np.outer(np.ones_like(longitude), np.cos(polar))
-    ax.plot_wireframe(xx, yy, zz, color="0.75", linewidth=.35, alpha=.25)
+    ax.plot_surface(xx, yy, zz, color="0.82", alpha=.18,
+                    linewidth=0, shade=False)
+    ax.plot_wireframe(xx, yy, zz, color="0.65", linewidth=.35, alpha=.35)
     ax.set(xlabel="$x_1$", ylabel="$x_2$", zlabel="$x_3$",
            xlim=(-1, 1), ylim=(-1, 1), zlim=(-1, 1))
     ax.set_box_aspect((1, 1, 1))
@@ -180,6 +182,31 @@ def earth_density_clouds(clouds: dict, save_path=None):
         ax.set_visible(False)
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="YlGnBu"), ax=axes,
                  orientation="horizontal", shrink=.5, label="Density / steradian")
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    return fig
+
+
+def earth_sample_density_maps(clouds: dict, save_path=None):
+    """Earth sample dots above area-density KDEs, with shared density scale."""
+    lon_edges, lat_edges, xyz = _earth_grid()
+    shape = (len(lat_edges) - 1, len(lon_edges) - 1)
+    densities = [_spherical_kde(cloud, xyz).reshape(shape) for cloud in clouds.values()]
+    vmax = max(float(d.max()) for d in densities)
+    norm = LogNorm(vmin=vmax * 1e-3, vmax=vmax)
+    coast = _coastlines()
+    fig, axes = plt.subplots(2, len(clouds), figsize=(4 * len(clouds), 6.2),
+                             subplot_kw={"projection": "mollweide"},
+                             layout="constrained", squeeze=False)
+    for j, ((name, cloud), density) in enumerate(zip(clouds.items(), densities)):
+        lat, lon = latitude_longitude(cloud)
+        axes[0, j].scatter(_numpy(lon), _numpy(lat), s=2, alpha=.55)
+        _map_frame(axes[0, j], coast)
+        axes[0, j].set_title(name)
+        _density_panel(axes[1, j], density, (lon_edges, lat_edges),
+                       norm, coast, f"{name} density")
+    fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="YlGnBu"), ax=axes[1],
+                 orientation="horizontal", shrink=.55, label="Density / steradian")
     if save_path:
         fig.savefig(save_path, dpi=150)
     return fig

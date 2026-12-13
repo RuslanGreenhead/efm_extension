@@ -90,30 +90,28 @@ and image super-resolution remain future work.
 ## Intrinsic spherical EFM (local `riemannian-efm` branch)
 
 The [spherical Colab notebook](notebooks/02_riemannian_efm_sphere.ipynb)
-introduces a separate intrinsic construction on `S² × [0,L]`. It solves a
-Neumann boundary-flux problem using real spherical harmonics. A single fitted
-spectral expansion determines the positive density `r`, tangent flux `J`,
-velocity `J/r`, and intrinsic score `grad log r`. This is different from
-projecting the Euclidean Coulomb field onto a sphere. With positive fitted
-boundary densities, the exact continuous flow transports the fitted source
-to the fitted target; a finite solver and learned fields are approximations.
+trains on intrinsic slab-field labels computed directly from minibatches of
+Earth observations. A heat-smoothed point contributes a spherical kernel to
+the vertical density `r` and tangent flux `J`; no dataset-wide spectral fit
+is used to make training labels. This is distinct from projecting Euclidean
+Coulomb forces onto the sphere. The finite-mode kernel is checked for
+positivity at evaluation points and is an approximation to the exact
+positive slab kernel.
 
-The notebook runs a synthetic uniform-to-single-harmonic smoke task by default.
-It can also select vMF targets or the standard Earthquake and Fire Earth data.
-It contains explicit direction and optional full-field training loops,
-spectral and learned ODE/SDE comparisons, spherical MMD², geodesic W1,
-geodesic radius Coverage, intermediate-slice checks, loss curves and marked
-3D trajectories. `MODE="research"` is for Colab GPU training only. The
-Riemannian notebook clones the `riemannian-efm` branch; that branch must be
-pushed before the notebook can clone it in Colab.
-
-For Earthquake and Fire, an early four-panel Mollweide figure compares raw
-training points, fitted target samples, an observed-data KDE and the exact
-fitted harmonic density. The density panels share a logarithmic color scale.
-The final Earth comparison also plots held-out observations and generated
-endpoint densities on matching maps. The map outlines come from the
-public-domain Natural Earth 1:110m land geometry; Earth event CSVs remain
-outside Git.
+The notebook runs uniform noise → Fire and Fire → Earthquake in smoke mode
+by default. `TRAIN_STEPS` controls the explicit neural training loop.
+Direction matching is on by default; full-field and score-corrected SDE
+experiments are optional. After training, a degree-48 spectral fit provides
+a high-resolution ODE generation reference. Its sharper Earth boundary fits
+passed dense local numerical checks but do not have global positivity
+certificates. The notebook compares endpoints against both the fitted target
+and held-out raw observations using spherical MMD², geodesic W1 and Coverage.
+Earth figures show sample dots above matched-scale density maps; lightly
+shaded sphere plots show trajectories and actual destination points.
+`MODE="research"` is for Colab GPU training. The notebook clones the
+`riemannian-efm` branch, which must be pushed before Colab can use updates.
+The prior synthetic and spectral-first notebook is retained as
+[a separate baseline](notebooks/03_riemannian_spectral_baseline.ipynb).
 
 Earth files are downloaded only when selected, into ignored local or Drive
 storage. The URLs are pinned to revision
@@ -121,8 +119,7 @@ storage. The URLs are pinned to revision
 [Scaling Riemannian Diffusion Models](https://github.com/louaaron/Scaling-Riemannian-Diffusion),
 with fixed SHA-256 checks. The loader records the count, hash, latitude/longitude
 convention and deterministic 80/10/10 split. It does not commit the data.
-In Colab, set `TASK = "earthquake"` or `TASK = "fire"` and leave `EARTH_CSV = ""`.
-After mounting Drive, the notebook downloads the selected CSV once to
+In Colab, the notebook downloads both CSVs once to
 `MyDrive/Skoltech/Stochastic_Methods/EFM_and_extensions/riemannian/data/`;
 later sessions reuse and verify that copy. The full Earthquake CSV has 6,120
 rows (89,744 bytes); Fire has 12,809 rows (178,859 bytes). Both total about
