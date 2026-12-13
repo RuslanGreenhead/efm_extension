@@ -76,3 +76,19 @@ as g increased in that one run; this is an observation, not a general claim.
 - `last` and `best_mmd` files were written for new tasks. A second smoke pass
   resumed all eight configurations without optimizer updates; five older
   single-file smoke checkpoints were migrated to the new layout.
+
+## Revised toy experiment (13 December 2026)
+
+- Shared baseline specifications are PFGM, PFGM++ D=2/32 and EFM L=3/6/30
+  for both targets. Research EFM training now lasts 30k updates. The notebook
+  can resume unchanged 20k-profile checkpoints using their optimizer and RNG
+  states; it selects the best validation-MMD² state after training.
+- The two-moons source arcs were shifted apart by 0.3 each. Its checkpoint
+  and result names changed so old geometry is never silently reused.
+- Hybrid SDE endpoint plots now use the full evaluation sample count while
+  keeping the previous fixed 512-sample metric subset. The restored direct-flux
+  views show broad Cauchy-tailed slice laws; they are not P-to-Q endpoints.
+- All twelve original executed output arrays remain historical and unchanged.
+  CPU smoke mode executed every revised notebook cell, including the new
+  noise-only moons ablation and colored Gaussian trajectories. Eighteen tests
+  and the package smoke check passed. No research training was run.

@@ -2,8 +2,8 @@
 
 Small PyTorch experiments compare PFGM, PFGM++ and Electrostatic Field Matching
 (EFM) from a 2D Gaussian source to Swiss roll and an eight-component Gaussian
-mixture. The Swiss-roll comparison also includes EFM L=3. The original five
-configurations are PFGM, PFGM++ with D=8 and 32, and EFM with L=6 and 30.
+mixture. The six configurations are PFGM, PFGM++ with D=2 and 32, and EFM
+with L=3, 6 and 30.
 Two separate EFM transfer studies add two moons → Swiss roll and two Gaussians
 → four Gaussians. The proposed extension is optional stochastic
 EFM sampling using the analytical electrostatic score, without another network.
@@ -18,9 +18,11 @@ after checking the pipeline. In Colab, the notebook mounts Drive and writes
 `best_mmd` and `last` checkpoints to
 `MyDrive/Skoltech/Stochastic_Methods/EFM_and_extensions/checkpoints/`.
 The `last` file resumes training; the selected `best_mmd` weights are loaded
-for evaluation. The notebook retains the supplied Colab setting `RUN_SDE=True`;
-set it to `False` to skip optional SDE sections. Start with
+for evaluation. Run or skip the separate SDE cells as desired. Start with
 Swiss roll and one seed before adding the mixture and more seeds.
+The research profile can resume unchanged models from the former 20k profile's
+`last` checkpoints. The separated-moons source has a new checkpoint and result
+name because its geometry changed; it must be trained afresh.
 
 Local validation:
 
@@ -31,9 +33,11 @@ python smoke_check.py
 ```
 
 Imports never start training. Research settings are 10k PFGM, 15k PFGM++,
-20k EFM updates per configuration, batch 512, 2048 training charges per plate
+30k EFM updates per configuration, batch 512, 2048 training charges per plate
 and 400 ODE steps. These budgets do not establish convergence. The package's
 full research mode has not been run.
+The D=2 PFGM++ perturbation has heavier tails and infinite second moment;
+monitor loss and invalid samples when running that new configuration.
 
 ## Formulation and limits
 
@@ -67,7 +71,8 @@ points within a fixed median real-data nearest-neighbor radius of a generated
 point. The radius is computed from the target reference and stored with metrics.
 It also reports an independent real-versus-real baseline,
 invalid fractions, and solver stabilization diagnostics. Standard Matplotlib
-plots mark actual 3D destinations in black.
+plots mark actual 3D destinations in black, except the labeled two-to-four
+Gaussian transfer, whose upper and lower paths and destinations are red and blue.
 
 [Corrections and equivalence notes](CORRECTIONS.md) explain the versioned
 checkpoint break from the executed v3.1 notebook. That local notebook has one

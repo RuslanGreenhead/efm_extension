@@ -39,7 +39,9 @@ class ToyData:
             t = math.pi * torch.rand(n, device=self.device, generator=gen)
             upper = torch.stack((t.cos() - 0.5, t.sin() - 0.5), dim=1)
             lower = torch.stack((0.5 - t.cos(), 0.5 - t.sin()), dim=1)
-            return 1.5 * torch.where(k[:, None] == 0, upper, lower) + 0.08 * randn(n, 2, gen, self.device)
+            points = 1.5 * torch.where(k[:, None] == 0, upper, lower)
+            points[:, 1] += torch.where(k == 0, 0.3, -0.3)
+            return points + 0.08 * randn(n, 2, gen, self.device)
         if name == "two_gaussians":
             return self.sample_two_gaussians(n, gen)[0]
         if name == "four_gaussians":

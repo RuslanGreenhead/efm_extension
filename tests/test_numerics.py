@@ -25,7 +25,7 @@ def test_field_signs_score_and_ratio():
 
 
 def test_student_scaling_and_seed():
-    for D in (8, 32):
+    for D in (2, 8, 32):
         a = student_noise(5, D, generator(4), "cpu")
         g = generator(4)
         expected = math.sqrt(D) * torch.randn(5, 2, generator=g) / (
